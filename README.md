@@ -27,6 +27,7 @@ Add `?q=low` or `?q=high` to force the graphics quality.
 | `js/year.js` | The twelve memories, the function that garbles speech by number of grapes, and the link format |
 | `js/hamster.js` | The hamster: shell fur, a body deformed on the processor, and cheeks that grow by volume with a lump for each grape |
 | `js/stage.js` | Square, clock, table, grapes, cat, fireworks and confetti |
+| `js/look.js` | Light from the square for everything shiny, the reflection in the tray, shadows and woven linen |
 | `js/game.js` | The broadcast: bells, timing of the jokes, midnight and the archive |
 | `js/sound.js` | Sound, and the filter that muffles him as he fills up |
 | `js/main.js` | Renderer, camera and automatic resolution |
@@ -36,6 +37,7 @@ One number, how full his cheeks are, drives the shape of the face, the filter on
 ## Credits
 
 - [three.js](https://threejs.org) (MIT), in `vendor/`
+- [realistic](https://github.com/Haoming9527/realistic) by Haoming9527 (MIT), in `vendor/realistic/`: the brass, silver and stone, the contact shadows, and the advice on looking at photographs first
 - [Anybody](https://github.com/Etcetera-Type-Co/Anybody) typeface (SIL Open Font License), in `fonts/`
 - Voices, sound effects and music generated with ElevenLabs
 - Built with Claude Code

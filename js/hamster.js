@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { shadowOnly, weave, pebbles, TABLE_Y } from './look.js';
 
 // Paquito. His body is one closed surface traced from a few blended ellipsoids. The cheeks are
 // deformed on the CPU every frame, and the fur is that same surface drawn many times (shells).
@@ -43,6 +44,14 @@ export function surface(dx, dy, dz) {
   return V(ORIGIN.x + dx * t, ORIGIN.y + dy * t, ORIGIN.z + dz * t);
 }
 
+// He sits on the table: whatever would hang below the cloth is folded up into a wide, flat bottom.
+const SEAT = TABLE_Y + 0.03, HIP = -0.6, LOWEST = -2.0;
+function seated(y) {
+  if (y >= HIP) return y;
+  const t = Math.min(1, (HIP - y) / (HIP - LOWEST)), k = (HIP - LOWEST) / (HIP - SEAT);
+  return HIP - (HIP - SEAT) * Math.min(1, k * t - (k - 1) * t * t);
+}
+
 // ---------- fur ----------
 function strandTexture() {
   const S = 512, N = 74, data = new Uint8Array(S * S * 4), cell = S / N;
@@ -74,7 +83,7 @@ export function mulberry(a) {
 const FUR_VERT = /* glsl */`
   attribute float aShell; attribute vec3 aCol; attribute float aLen;
   uniform sampler2D uStrands; uniform vec2 uRepeat;
-  uniform vec3 uGravity; uniform float uTime; uniform float uLenScale; uniform float uRuffle;
+  uniform vec3 uGravity; uniform float uTime; uniform float uLenScale; uniform float uRuffle; uniform float uTable;
   varying float vH; varying vec3 vN; varying vec3 vView; varying vec3 vCol; varying vec2 vUv2; varying vec3 vW;
   void main() {
     float h = aShell; vH = h; vCol = aCol; vUv2 = uv;
@@ -87,6 +96,7 @@ const FUR_VERT = /* glsl */`
     comb -= n * dot(comb, n);
     vec3 p = position + n * len * h * (1.0 - 0.25 * h) + comb * len * h * h;
     vec4 w = modelMatrix * vec4(p, 1.0);
+    w.y = max(w.y, uTable + 0.012 * h); // hair lies down on the cloth instead of growing through it
     vW = w.xyz;
     vN = normalize(mat3(modelMatrix) * n);
     vView = normalize(cameraPosition - w.xyz);
@@ -121,7 +131,7 @@ const FUR_FRAG = /* glsl */`
 export function makeFurUniforms() {
   return {
     uStrands: { value: strandTexture() }, uRepeat: { value: new THREE.Vector2(8.5, 5) },
-    uGravity: { value: V(0, -0.75, -0.25) }, uTime: { value: 0 }, uLenScale: { value: 1 }, uRuffle: { value: 0 },
+    uGravity: { value: V(0, -0.75, -0.25) }, uTime: { value: 0 }, uLenScale: { value: 1 }, uRuffle: { value: 0 }, uTable: { value: TABLE_Y + 0.006 },
     uKeyDir: { value: V(0.45, 0.55, 0.75).normalize() }, uKeyCol: { value: new THREE.Color(0.92, 0.8, 0.66) },
     uRimDirA: { value: V(-0.75, 0.45, -0.5).normalize() }, uRimColA: { value: new THREE.Color(1.5, 0.8, 0.28) },
     uRimDirB: { value: V(0.8, 0.3, -0.5).normalize() }, uRimColB: { value: new THREE.Color(0.22, 0.36, 1.0) },
@@ -184,7 +194,7 @@ export function createHamster(quality) {
   const eyeL = surface(-0.5, 0.74, 0.98), eyeR = surface(0.5, 0.74, 0.98), nose = surface(0, 0.36, 1);
   for (let i = 0; i < n; i++) {
     const p = surface(pos.getX(i), pos.getY(i), pos.getZ(i));
-    rest.set([p.x, p.y, p.z], i * 3);
+    rest.set([p.x, seated(p.y), p.z], i * 3);
     headW[i] = smooth(-0.75, 0.15, p.y);
     col.set(coat(p), i * 3);
     let l = 0.23;
@@ -199,13 +209,15 @@ export function createHamster(quality) {
   geo.setAttribute('aLen', new THREE.BufferAttribute(len, 1));
   pos.setUsage(THREE.DynamicDrawUsage); nor.setUsage(THREE.DynamicDrawUsage);
   const mesh = new THREE.Mesh(toShells(geo, shells), furMaterial(fur));
-  mesh.frustumCulled = false; body.add(mesh);
+  mesh.frustumCulled = false; body.add(mesh, shadowOnly(geo));
 
   // ---------- face ----------
   const std = (o) => new THREE.MeshPhysicalMaterial(o);
-  const black = std({ color: 0x050202, roughness: 0.06, clearcoat: 0.6, clearcoatRoughness: 0.03, envMapIntensity: 0.5 });
+  const black = std({ color: 0x0b0403, roughness: 0.05, clearcoat: 0.5, clearcoatRoughness: 0.02, envMapIntensity: 0.9 });
+  const skin = pebbles(mulberry(8)); skin.repeat.set(3, 2);
+  const ivory = std({ color: 0xfff0d4, roughness: 0.3, clearcoat: 0.5, emissive: 0x2c2215 });
   const white = std({ color: 0xfff6ea, roughness: 0.25, clearcoat: 0.6 });
-  const pink = std({ color: 0xe98a84, roughness: 0.5, sheen: 0.6, sheenColor: new THREE.Color(0xffc9bd) });
+  const pink = std({ color: 0xe98a84, roughness: 0.48, bumpMap: skin, bumpScale: 1.1, sheen: 0.5, sheenColor: new THREE.Color(0xffc9bd) });
   const glint = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.9, 2.7) });
   const eyes = [eyeL, eyeR].map((p, k) => {
     const g = onHead(new THREE.Group(), p);
@@ -241,7 +253,7 @@ export function createHamster(quality) {
   const lip = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.018, 10, 36), lipMat);
   const teeth = new THREE.Group();
   for (const s of [-1, 1]) {
-    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.075, 6, 14), white);
+    const t = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.075, 6, 14), ivory);
     t.scale.set(1, 1, 0.55); t.position.set(s * 0.034, -0.045, 0.075); teeth.add(t);
   }
   mouth.add(hole, tongue, lip, teeth);
@@ -291,19 +303,20 @@ export function createHamster(quality) {
       const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.085, 5, 10), pink), a = (i - 1.5) * 0.42;
       f.position.set(Math.sin(a) * 0.12, -0.01, Math.cos(a) * 0.115); f.rotation.set(Math.PI / 2, 0, -a, 'YXZ'); f.rotation.y = a; hand.add(f);
     }
-    body.add(arm, hand);
-    const home = V(s * 0.52, -1.02, 1.2);
+    body.add(arm, hand); arm.add(shadowOnly(armGeo)); hand.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+    const home = V(s * 0.4, -0.93, 1.13); // paws rest on the belly
     return { s, arm, hand, home, target: home.clone(), at: home.clone(), shoulder: V(s * 0.82, -0.62, 0.45) };
   });
 
   // bow tie
-  const satin = std({ color: 0xa80f24, roughness: 0.34, sheen: 1, sheenColor: new THREE.Color(0xff7a80), sheenRoughness: 0.35, clearcoat: 0.25 });
+  const threads = weave(mulberry(12)); threads.repeat.set(5, 3);
+  const satin = std({ color: 0x960c20, roughness: 0.42, bumpMap: threads, bumpScale: 0.5, sheen: 0.35, sheenColor: new THREE.Color(0xff6a70), sheenRoughness: 0.4 });
   const bow = new THREE.Group(); bow.position.set(0, -0.44, 1.02); body.add(bow);
   for (const s of [-1, 1]) {
-    const g = new THREE.SphereGeometry(1, 36, 24), p = g.attributes.position;
+    const g = new THREE.SphereGeometry(1, 64, 56), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), t = (x * s + 1) / 2, y = p.getY(i), z = p.getZ(i), f = lerp(0.3, 1, Math.pow(t, 0.75));
-      p.setXYZ(i, s * t * 0.4, y * 0.2 * f + Math.sin(t * 7) * 0.006, z * 0.09 * f + Math.sin(y * 9) * 0.014 * t);
+      p.setXYZ(i, s * t * 0.4, y * 0.2 * f + Math.sin(t * 7) * 0.006, z * 0.09 * f + Math.sin(y * 9) * 0.012 * t + (Math.sin(y * 15 + s) * 0.6 + Math.sin(y * 27 + 2) * 0.4) * 0.045 * Math.pow(1 - t, 1.2) * Math.min(1, t * 6));
     }
     g.computeVertexNormals(); bow.add(new THREE.Mesh(g, satin));
   }
@@ -374,7 +387,7 @@ export function createHamster(quality) {
         const rx = x, ry = y + 0.35, rz = z;
         x += (m[0] * rx + m[4] * ry + m[8] * rz - rx) * h; y += (m[1] * rx + m[5] * ry + m[9] * rz - ry) * h; z += (m[2] * rx + m[6] * ry + m[10] * rz - rz) * h;
       }
-      P[j] = x; P[j + 1] = y; P[j + 2] = z;
+      P[j] = x; P[j + 1] = y > SEAT ? y : SEAT; P[j + 2] = z; // heavy cheeks rest on the table too
     }
     N.fill(0);
     for (let t = 0; t < idx.length; t += 3) {
@@ -420,8 +433,10 @@ export function createHamster(quality) {
     head.rotation.set(S.pitch, S.yaw, S.roll, 'YXZ');
     // whole body
     const br = Math.sin(t * 2.6) * 0.008, sx = S.squash * 0.18;
-    body.position.set((Math.random() - 0.5) * S.shake * 0.035, S.hop * 0.3, 0);
-    body.scale.set(1 + sx - br * 0.5, 1 - sx + br, 1 + sx);
+    // he squashes against the table, so the seat stays put; landing hard flattens him instead of sinking him
+    const tall = 1 - sx + br + Math.min(0, S.hop) * 0.12;
+    body.position.set((Math.random() - 0.5) * S.shake * 0.035, Math.max(0, S.hop) * 0.3 + TABLE_Y * (1 - tall), 0);
+    body.scale.set(1 + sx - br * 0.5, tall, 1 + sx);
     // eyes
     S.blinkT -= dt; if (S.blinkT < 0) { S.blinkT = 1.6 + Math.random() * 3.4; S.blink = 1; }
     S.blink = Math.max(0, S.blink - dt * 7.5);
@@ -450,7 +465,7 @@ export function createHamster(quality) {
     whiskers.forEach((w) => { const u = w.userData; w.rotation.y = -u.s * puff * 0.42 + Math.sin(t * 13 + u.i) * 0.02; w.rotation.z = u.s * (S.talk * 0.1 * Math.sin(t * 27 + u.i) + (u.i - 2) * puff * 0.12); });
     S.ears = Math.max(0, S.ears - dt * 2.5);
     ears.forEach((m) => { const s = m.userData.s; m.rotation.set(-0.12 - S.ears * 0.25, s * 0.42, -s * (0.5 + wide * 0.28 - S.ears * 0.25 * Math.sin(t * 38)), 'ZYX'); m.position.x = s * (0.66 + puff * 0.03); });
-    bow.rotation.z = Math.sin(t * 3) * 0.02 + S.shake * (Math.random() - 0.5) * 0.12; bow.position.z = 1.02 + puff * 0.1; bow.position.y = -0.44 - puff * 0.12;
+    bow.rotation.z = Math.sin(t * 3) * 0.02 + S.shake * (Math.random() - 0.5) * 0.12; bow.position.z = 1.05 + puff * 0.2; bow.position.y = -0.44 - puff * 0.12;
     // arms
     for (const a of arms) {
       a.at.lerp(a.target, 1 - Math.exp(-dt * 20)); a.hand.position.copy(a.at);
@@ -464,6 +479,8 @@ export function createHamster(quality) {
   const mouthWorld = (v) => { mouth.getWorldPosition(v); return v; };
   return {
     root, setShells(k) { for (const o of [mesh, ...ears, ...arms.map((a) => a.arm)]) { const h = o.geometry.attributes.aShell; const c = Math.min(h.count, k); for (let i = 0; i < c; i++) h.setX(i, i / (c - 1)); h.needsUpdate = true; o.geometry.instanceCount = c; } }, state: S, fur, arms, update, mouthWorld, cheeks: CH,
+    // how far his right cheek sticks out, fur included
+    reach: () => (CH[1].c.x + CH[1].out.x * Math.max(0, CH[1].R - 0.4) * 0.86 + CH[1].off.x + CH[1].R + 0.3) * body.scale.x,
     eat(i) { slots[i].goal = 1; S.squashV += 2.2; S.hopV -= 2; S.blink = 0.8; },
     empty() { slots.forEach((s) => { s.goal = 0; s.a *= 0.3; s.v = -5; }); S.extraGoal = 0; },
   };

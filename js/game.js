@@ -59,10 +59,10 @@ export function createGame({ THREE, camera, hamster, stage, sound, rig, pointer,
     const tall = innerWidth / innerHeight < 1.05;
     stage.back.position.x = stage.ck.g.position.x = stage.ball.position.x = tall ? 0 : -4.4;
     G.forEach((g, i) => {
-      if (tall) { const c = i % 6, r = Math.floor(i / 6); g.home.set((c - 2.5) * 0.46, -1.12, 1.85 + r * 0.46); } else { const u = (i - 5.5) / 5.5; g.home.set(u * 2.02, -1.12, 2.1 + (1 - u * u) * 0.12); }
+      if (tall) { const c = i % 6, r = Math.floor(i / 6); g.home.set((c - 2.5) * 0.46, g.rest, 1.85 + r * 0.46); } else { const u = (i - 5.5) / 5.5; g.home.set(u * 2.02, g.rest, 1.97 + (1 - u * u) * 0.1); }
       if (g.state === 'plate') g.g.position.copy(g.home);
     });
-    stage.tray.scale.set(tall ? 0.78 : 1.16, 1, tall ? 0.3 : 0.26); stage.glass.position.x = tall ? 1.72 : 2.35; stage.glass.position.z = tall ? 0.2 : 0.75;
+    stage.tray.scale.set(tall ? 0.78 : 1.16, 1, tall ? 0.3 : 0.26); stage.glassHome = tall ? 1.72 : 2.35; stage.glass.position.z = tall ? 0.2 : 0.75;
     if (st.phase === 'archive') dialShot();
   }
   addEventListener('resize', layout); layout();
