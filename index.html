@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twelve Grapes</title>
+<meta name="description" content="A hamster watched my whole year. Feed him one grape on every midnight bell and he will tell you everything, as best he can.">
+<meta name="theme-color" content="#0b1030">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><ellipse cx='16' cy='18' rx='11' ry='12' fill='%23a9c93f'/><ellipse cx='12' cy='13' rx='3' ry='4' fill='%23eef7c0'/><path d='M16 6v-4' stroke='%236d5a26' stroke-width='3'/></svg>">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body data-phase="gate">
+<canvas id="scene" aria-label="A very furry hamster in a bow tie and party hat, sitting behind twelve grapes in front of a clock tower at night"></canvas>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><radialGradient id="juice" cx=".42" cy=".36" r=".75"><stop offset="0" stop-color="#eef6a8" stop-opacity=".62"/><stop offset=".6" stop-color="#b6cf43" stop-opacity=".72"/><stop offset="1" stop-color="#6d8a1c" stop-opacity=".88"/></radialGradient></defs></svg>
+<div id="splats" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
+
+<header class="tv">
+  <p id="bug"><span id="live">Live</span> Canal Uva</p>
+  <p id="time">23:59:31</p>
+</header>
+<button id="mute" type="button" aria-pressed="false">Sound on</button>
+
+<section id="gate">
+  <h1 id="gateTitle">Twelve Grapes</h1>
+  <p id="gateText">At midnight, Spain eats one grape on each of the twelve chimes. This hamster watched my whole year. Feed him a grape on every bell and he will tell you everything, as best he can.</p>
+  <button id="start" type="button">Start the broadcast</button>
+</section>
+
+<p id="big" aria-hidden="true"><span>Feliz</span><span>2027</span></p>
+
+<div id="granny" aria-live="polite"><b>Grandma, off camera</b><p id="grannyLine"></p></div>
+<div class="lower">
+  <p id="hint" aria-live="polite"></p>
+  <div id="strap" aria-live="polite"><b id="month"></b><p id="line"></p></div>
+</div>
+<div class="tickerBox" aria-hidden="true"><div id="ticker"></div></div>
+
+<div id="off" role="status">
+  <svg viewBox="0 0 100 100" fill="#fff4df" aria-hidden="true"><ellipse cx="50" cy="67" rx="25" ry="21"/><ellipse cx="17" cy="42" rx="10" ry="14" transform="rotate(-24 17 42)"/><ellipse cx="38" cy="24" rx="10" ry="15" transform="rotate(-7 38 24)"/><ellipse cx="62" cy="24" rx="10" ry="15" transform="rotate(7 62 24)"/><ellipse cx="83" cy="42" rx="10" ry="14" transform="rotate(24 83 42)"/></svg>
+  <p id="offLine"></p>
+</div>
+
+<main id="archive" inert>
+  <nav id="dots" aria-label="The twelve months"></nav>
+  <article class="card" id="card">
+    <div class="idle">
+      <h2 id="score"></h2>
+      <p id="luck"></p>
+      <p>Each grape on the clock is a month of 2026. Pick one to find out what he was trying to say.</p>
+      <div class="acts"><button id="again" type="button">Feed him again</button><button id="yours" type="button">Give him your year</button><button id="share" type="button">Copy my result</button></div>
+    </div>
+    <div class="story" aria-live="polite">
+      <p id="cardMonth"></p>
+      <h2 id="cardTitle"></h2>
+      <p id="cardSaid"></p>
+      <p id="cardStory"></p>
+      <p id="cardProof"></p>
+      <button id="cardEat" type="button">Feed him the raisin</button>
+    </div>
+  </article>
+</main>
+
+<dialog id="form" aria-labelledby="formTitle">
+  <h2 id="formTitle">Give him your year</h2>
+  <p id="formNote">One line for each month. Leave a line empty and he will make something up. Your year is stored in the link itself and is never sent to a server.</p>
+  <label class="name"><span>Whose year is it?</span><input id="formName" maxlength="40" placeholder="Your name"></label>
+  <div id="formRows"></div>
+  <div class="acts"><button id="formGo" type="button">Copy the link and feed him</button><button id="formClose" type="button">Close</button></div>
+</dialog>
+
+<noscript><p class="nojs">Paquito needs JavaScript to chew.</p></noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
